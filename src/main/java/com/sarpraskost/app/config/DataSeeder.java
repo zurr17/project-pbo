@@ -1,5 +1,14 @@
 package com.sarpraskost.app.config;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.sarpraskost.app.entity.FasilitasKamar;
 import com.sarpraskost.app.entity.Kamar;
 import com.sarpraskost.app.entity.KategoriFasilitas;
@@ -20,13 +29,6 @@ import com.sarpraskost.app.repository.NotifikasiRepository;
 import com.sarpraskost.app.repository.PenggunaRepository;
 import com.sarpraskost.app.repository.RiwayatPenangananRepository;
 import com.sarpraskost.app.util.PasswordHasher;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -82,6 +84,10 @@ public class DataSeeder implements CommandLineRunner {
             }
             if ("Pak Soleh".equalsIgnoreCase(user.getNamaLengkap())) {
                 user.setNamaLengkap("Pak Soleh");
+                dirty = true;
+            }
+            if ("soleh.pengelola@kost.id".equalsIgnoreCase(user.getEmail())) {
+                user.setEmail("soleh.pengelola@kost.id");
                 dirty = true;
             }
             if (dirty) {
