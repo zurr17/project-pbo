@@ -209,6 +209,8 @@
       let currentMatchedUmum = null;
       let duplicateBlocked = false;
       let selectedLocation = 'KAMAR';
+      let selectedPhotoBlob = null;
+      let selectedPhotoName = 'laporan.jpg';
 
       const locKamarBtn = document.getElementById('locKamarBtn');
       const locUmumBtn = document.getElementById('locUmumBtn');
@@ -255,8 +257,26 @@
         updateAssetPreview();
       }
 
-      locKamarBtn.addEventListener('click', () => populateFasilitasSelect('KAMAR'));
-      locUmumBtn.addEventListener('click', () => populateFasilitasSelect('UMUM'));
+      function resetDraftFields() {
+        fasilitasSelect.value = '';
+        fasilitasLainnyaInput.value = '';
+        judulInput.value = '';
+        deskripsiInput.value = '';
+        tingkatUrgensiSelect.value = 'SEDANG';
+        isUrgentCheckbox.checked = false;
+        izinMasukCheckbox.checked = false;
+        clearSelectedPhoto();
+        hideError();
+      }
+
+      locKamarBtn.addEventListener('click', () => {
+        if (selectedLocation !== 'KAMAR') resetDraftFields();
+        populateFasilitasSelect('KAMAR');
+      });
+      locUmumBtn.addEventListener('click', () => {
+        if (selectedLocation !== 'UMUM') resetDraftFields();
+        populateFasilitasSelect('UMUM');
+      });
 
       function showError(msg) {
         formError.textContent = msg;
@@ -424,6 +444,8 @@
 
       function clearSelectedPhoto() {
         fotoInput.value = '';
+        selectedPhotoBlob = null;
+        selectedPhotoName = 'laporan.jpg';
         fotoPreviewImg.setAttribute('src', '');
         thumbBox.classList.remove('has-image');
         fotoFilename.textContent = 'Belum ada foto dipilih';
@@ -433,10 +455,53 @@
         hapusFotoBtn.style.display = 'none';
       }
 
+      function compressImageToBlob(file) {
+        return new Promise((resolve) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const maxDim = 1280;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob(
+              (blob) => {
+                if (blob && blob.size < file.size) {
+                  resolve(blob);
+                } else {
+                  resolve(file.slice(0, file.size, file.type || 'image/jpeg'));
+                }
+              },
+              'image/jpeg',
+              0.82
+            );
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(file.slice(0, file.size, file.type || 'image/jpeg'));
+          };
+          img.src = url;
+        });
+      }
+
       tambahFotoBtn.addEventListener('click', () => fotoInput.click());
       hapusFotoBtn.addEventListener('click', clearSelectedPhoto);
 
-      fotoInput.addEventListener('change', () => {
+      fotoInput.addEventListener('change', async () => {
         hideError();
         const file = fotoInput.files && fotoInput.files[0];
         if (!file) {
@@ -449,14 +514,18 @@
           return;
         }
 
+        const processedBlob = await compressImageToBlob(file);
+        selectedPhotoBlob = processedBlob;
+        selectedPhotoName = (file.name || 'laporan').replace(/\.[^.]+$/, '') + '.jpg';
+
         const reader = new FileReader();
         reader.onload = (e) => {
           fotoPreviewImg.src = e.target.result;
           thumbBox.classList.add('has-image');
         };
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(processedBlob);
 
-        const sizeMb = (file.size / (1024 * 1024)).toFixed(2).replace('.', ',');
+        const sizeMb = (processedBlob.size / (1024 * 1024)).toFixed(2).replace('.', ',');
         fotoFilename.textContent = file.name;
         fotoFilesize.textContent = `${sizeMb} MB \u2022 Siap diunggah`;
         fotoCountLabel.textContent = '1 dari 1 foto';
@@ -514,7 +583,9 @@
         formData.append('tingkat_urgensi', tingkatUrgensiSelect.value);
         formData.append('is_urgent', String(isUrgent));
         formData.append('izin_masuk_kamar', String(izinMasuk));
-        if (fotoInput.files && fotoInput.files[0]) {
+        if (selectedPhotoBlob) {
+          formData.append('foto', selectedPhotoBlob, selectedPhotoName);
+        } else if (fotoInput.files && fotoInput.files[0]) {
           formData.append('foto', fotoInput.files[0]);
         }
 
@@ -534,7 +605,10 @@
           sessionStorage.setItem('last_created_laporan', JSON.stringify(data));
           window.location.href = `sukses.html?id=${encodeURIComponent(data.id_laporan)}`;
         } catch (err) {
-          showError(err.message || 'Gagal terhubung ke server.');
+          const msg = err && /failed to fetch|networkerror/i.test(err.message || '')
+            ? 'Gagal terhubung ke server. Periksa koneksi internet Anda lalu coba kirim ulang.'
+            : (err.message || 'Gagal terhubung ke server.');
+          showError(msg);
           submitBtn.disabled = false;
           submitBtn.querySelector('span').textContent = 'Kirim Laporan';
         }
