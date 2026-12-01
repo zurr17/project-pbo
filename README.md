@@ -72,10 +72,10 @@ project-pbo/
 3. happy coding nyaa :3
 
 
-## Cara Menjalankan di Lokal
+## How to run this project on local
 
-### 1. Prasyarat
-- **Java Development Kit (JDK) 21**
+### 1. requirement
+- **Java Development Kit (JDK) 21** (you can change this depend on java you're using by change java version in file pom.xml)
 - **PostgreSQL** berjalan di `localhost:5432`
 
 ### 2. Setup Database
