@@ -149,3 +149,5 @@ Jika tabel masih kosong saat pertama kali dijalankan, `DataSeeder` akan mengisi 
 ```bash
 ./mvnw test
 ```
+
+IPB UNIVERSITY
