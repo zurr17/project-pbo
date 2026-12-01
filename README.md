@@ -62,7 +62,14 @@ project-pbo/
 
 1. Clone this repository
    ```
-   git clone
+   git clone https://github.com/zurr17/project-pbo.git
+   ```
+2. Open the project
+   ```
+   cd project-pbo
+   code .
+   ```
+3. happy coding nyaa :3
 
 
 ## Cara Menjalankan di Lokal
