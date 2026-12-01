@@ -58,6 +58,12 @@ project-pbo/
 ```
 
 ---
+## How to download this project
+
+1. Clone this repository
+   ```
+   git clone
+
 
 ## Cara Menjalankan di Lokal
 
